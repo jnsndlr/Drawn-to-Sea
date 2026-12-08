@@ -32,6 +32,15 @@ const CONDITIONS := [
 	["Wind direction", "wind_angle", -180.0, 180.0, 1.0, 0.0],
 ]
 
+# Alternate studies can supply their own procedural surface and geography.
+@export var surface_shader_path := "res://shaders/explorer_chart.gdshader"
+@export var static_shader_path := "res://shaders/explorer_static_bake.gdshader"
+@export var land_shader_path := "res://shaders/explorer_land_bake.gdshader"
+@export var billboard_flora := true
+@export var controls_open := true
+var baked_land: Image
+var baked_geometry: Image
+
 var material := ShaderMaterial.new()
 var camera := Camera3D.new()
 var focus := Vector3.ZERO
@@ -48,7 +57,7 @@ func _ready() -> void:
 	plane.size = CHART_SIZE
 	plane.subdivide_width = 480
 	plane.subdivide_depth = 324
-	material.shader = load("res://shaders/explorer_chart.gdshader")
+	material.shader = load(surface_shader_path)
 	material.set_shader_parameter("chart_size", CHART_SIZE)
 	var chart := MeshInstance3D.new()
 	chart.mesh = plane
@@ -75,6 +84,8 @@ func _ready() -> void:
 	build_controls(layer)
 
 	var images := await bake_static_layers()
+	baked_land = images.land
+	baked_geometry = images.geometry
 	material.set_shader_parameter("geometry_tex", ImageTexture.create_from_image(images.geometry))
 	material.set_shader_parameter("coast_tex", ImageTexture.create_from_image(images.coast))
 	images.paint.generate_mipmaps()
@@ -82,6 +93,8 @@ func _ready() -> void:
 	material.set_shader_parameter("stroke_noise", ImageTexture.create_from_image(images.stroke_noise))
 	material.set_shader_parameter("keep_noise", ImageTexture.create_from_image(images.keep_noise))
 	chart.visible = true
+	if not billboard_flora:
+		return
 	var flora := preload("res://scripts/chart_flora.gd").new()
 	add_child(flora)
 	images.plant_atlas.generate_mipmaps()
@@ -95,13 +108,13 @@ func _process(delta: float) -> void:
 # returns the images by name. The chart shader then only animates the sea.
 func bake_static_layers() -> Dictionary:
 	var chart_params := {"chart_size": CHART_SIZE}
-	var static_bake := "res://shaders/explorer_static_bake.gdshader"
+	var static_bake := static_shader_path
 	var noise_bake := "res://shaders/explorer_noise_bake.gdshader"
 	# Baked ink keeps its on-screen weight at the default zoom.
 	var screen_px_per_unit := get_viewport().get_visible_rect().size.y / DEFAULT_ZOOM
 	var paint_line_scale := (PAINT_BAKE_SIZE.x / CHART_SIZE.x) / screen_px_per_unit
 	var viewports := {
-		"land": start_bake("res://shaders/explorer_land_bake.gdshader", LAND_BAKE_SIZE, false, chart_params),
+		"land": start_bake(land_shader_path, LAND_BAKE_SIZE, false, chart_params),
 		"geometry": start_bake(static_bake, GEOMETRY_BAKE_SIZE, true, {"chart_size": CHART_SIZE, "layer": 0}),
 		"coast": start_bake(static_bake, COAST_BAKE_SIZE, false, {"chart_size": CHART_SIZE, "layer": 1}),
 		"paint": start_bake(static_bake, PAINT_BAKE_SIZE, false,
@@ -208,7 +221,7 @@ func build_controls(layer: CanvasLayer) -> void:
 	var toggle := Button.new()
 	toggle.text = "Sea conditions"
 	toggle.toggle_mode = true
-	toggle.button_pressed = true
+	toggle.button_pressed = controls_open
 	toggle.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	toggle.offset_left = -196
 	toggle.offset_right = -20
@@ -217,6 +230,7 @@ func build_controls(layer: CanvasLayer) -> void:
 	layer.add_child(toggle)
 
 	var panel := PanelContainer.new()
+	panel.visible = controls_open
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.16, 0.12, 0.085, 0.88)
 	style.border_color = Color("655035")

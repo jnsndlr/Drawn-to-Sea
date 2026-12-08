@@ -1,7 +1,6 @@
 extends Control
 
 const MAP_SCENE := "res://scenes/map.tscn"
-# Point this at the next scene once it exists; until then the button shows a notice.
 const FUTURE_SCENE := "res://scenes/explorer_chart.tscn"
 
 @onready var set_sail_button: Button = %SetSailButton
@@ -11,6 +10,12 @@ const FUTURE_SCENE := "res://scenes/explorer_chart.tscn"
 func _ready() -> void:
 	set_sail_button.pressed.connect(_open_scene.bind(MAP_SCENE))
 	future_button.pressed.connect(_open_scene.bind(FUTURE_SCENE))
+	var painted_button := future_button.duplicate(0) as Button
+	painted_button.name = "PaintedPassageButton"
+	painted_button.text = "Parchment Harbor · 3D"
+	future_button.get_parent().add_child(painted_button)
+	future_button.get_parent().move_child(painted_button, future_button.get_index() + 1)
+	painted_button.pressed.connect(_open_scene.bind("res://scenes/painted_passage.tscn"))
 	set_sail_button.grab_focus()
 
 func _open_scene(path: String) -> void:

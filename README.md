@@ -93,3 +93,22 @@ The hand is displayed as overlapping, fanned parchment cards. Hover to lift and
 enlarge a card, then click to play it; it flies into the discard stack. Draw and
 discard counts are shown on the physical stacks beside the hand. Cards dim while
 a move resolves. The illustrations are original procedural nautical drawings.
+
+## Parchment Harbor — 3D shader experiment
+
+Choose **Parchment Harbor · 3D** from the menu, or run `scenes/painted_passage.tscn`.
+This separate mode uses procedural displaced 3D terrain and water, modeled fortress
+walls and towers, geometric trees, and the existing 3D ship. No reference-image
+background or generated image assets are used. The reference guides the muted
+blue-green washes, sepia contours, parchment grain, and hatched stone shading.
+
+Drag to pan, right-drag to orbit, scroll/pinch to zoom. Double-click open water
+to sail a clear leg; Space pauses ship and sea. Reach the southwest harbor approach
+to complete the passage. R resets the camera; Escape returns to the menu.
+Sea conditions remain adjustable. Terrain paint and navigation data are baked
+from the same procedural geography at startup; props use a separate ink shader.
+
+This is a first 3D art-direction prototype. Terrain detail remains procedural,
+foliage uses simplified geometry, and navigation uses a sampled clearance field.
+Run the rendered smoke test (requires a graphics device):
+`Godot --path . --script res://tests/painted_passage_test.gd`.
